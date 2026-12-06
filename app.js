@@ -624,13 +624,13 @@ function drawSlice(cv, scale = 1) {
   const gw = 220, gh = Math.max(20, Math.round(gw * ph / pw)), vals = new Float64Array(gw * gh);
   const co = (u, v) => { const o = {}; o[ax[0]] = u; o[ax[1]] = v; o[ax[2]] = wv; return o; };
   for (let j = 0; j < gh; j++) { let cr = null;
-    for (let i = 0; i < gw; i++) { const o = co(u0 + (u1 - u0) * i / (gw - 1), v1 - (v1 - v0) * j / (gh - 1)); let ok = true;
+    for (let i = 0; i < gw; i++) { const o = co(u0 + (u1 - u0) * (i + 0.5) / gw, v1 - (v1 - v0) * (j + 0.5) / gh); let ok = true;
       if (!G.box) { if (ax[0] !== 'x' || !cr) cr = crossings(G, o.y + G.jy, o.z + G.jz); let c = 0; for (const v of cr) if (v < o.x) c++; ok = (c & 1) === 1; }
       vals[j * gw + i] = ok ? f(o.x, o.y, o.z) : NaN; } }
   const vmin = st.min.v, vmax = st.max.v, off = document.createElement('canvas'); off.width = gw; off.height = gh; const oc = off.getContext('2d'), im = oc.createImageData(gw, gh);
   for (let q = 0; q < gw * gh; q++) { if (Number.isNaN(vals[q])) { im.data.set([238, 240, 243, 255], q * 4); continue; } const c = cmap((vals[q] - vmin) / (vmax - vmin || 1)); im.data.set([c[0], c[1], c[2], 255], q * 4); }
   oc.putImageData(im, 0, 0); ctx.imageSmoothingEnabled = !G.box ? false : true; ctx.drawImage(off, ml, mt, pw, ph);
-  const X = i => ml + pw * i / (gw - 1), Y = j => mt + ph * j / (gh - 1);
+  const X = i => ml + pw * (i + 0.5) / gw, Y = j => mt + ph * (j + 0.5) / gh;
   if (S.iso) {
     const fin = [...vals].filter(Number.isFinite), lv = fin.length ? ticks(Math.min(...fin), Math.max(...fin), 8) : []; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 0.9 * k0; ctx.fillStyle = '#000'; ctx.font = `${9.5 * k0}px Arial`;
     for (const L of lv) { let labeled = false; ctx.beginPath();

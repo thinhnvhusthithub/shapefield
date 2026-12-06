@@ -1,0 +1,248 @@
+@title HƯỚNG DẪN NGHIÊN CỨU VỚI SHAPEFIELD
+@subtitle Mô hình hóa trường (nhiệt độ, độ ẩm, nồng độ…) trong buồng có hình khối bất kỳ bằng phương pháp hàm dạng thực nghiệm — từ thiết kế thí nghiệm đến bài báo quốc tế
+@subtitle Ứng dụng web: https://thinhnvhusthithub.github.io/shapefield/
+@subtitle Tài liệu dành cho nghiên cứu sinh, học viên cao học và nhóm nghiên cứu — phiên bản 12/2026
+@pagebreak
+@toc
+@pagebreak
+
+# 1. Giới thiệu
+ShapeField là ứng dụng web chạy hoàn toàn trong trình duyệt (không cần cài đặt, dữ liệu không gửi lên máy chủ) giúp xây dựng mô hình toán của một trường vô hướng trong không gian ba chiều từ dữ liệu đo thực nghiệm. Ứng dụng hiện thực hóa phương pháp hàm dạng thực nghiệm đã dùng trong luận văn về trường nhiệt độ của buồng dưỡng hộ, và mở rộng cho buồng có hình khối bất kỳ (hộp, trụ, lăng trụ đáy đa giác hoặc bản vẽ 3D STL/OBJ/DXF).
+Tài liệu này hướng dẫn trọn vẹn một nghiên cứu: thiết kế thí nghiệm → chuẩn bị bản vẽ → đo và ghi số liệu → nhập và giải trên ShapeField → đánh giá độ tin cậy → kiểm chứng → đưa hình, bảng và lời văn vào bài báo quốc tế hoặc luận án.
+## 1.1. Đầu ra cuối cùng bạn sẽ có
+- Phương trình các hàm dạng Nᵢ(x, y, z) với hệ số, sai số chuẩn, giá trị t, p và bảng phân tích phương sai (ANOVA).
+- Phương trình trường T(x, y, z) = Σ θᵢ·Nᵢ(x, y, z) cho mọi bộ cường độ nguồn θᵢ.
+- Hình trường 3D, mặt cắt có đường đồng mức (600 dpi), biểu đồ so sánh hồi quy – thực nghiệm và biểu đồ kiểm chứng.
+- Thống kê độ đồng đều theo thể tích: min, max (kèm tọa độ), trung bình, độ lệch chuẩn, hệ số biến thiên (CV), tỉ lệ thể tích đạt khoảng mục tiêu.
+- Lời giải bài toán thuận (giá trị tại một điểm) và bài toán nghịch (vị trí có giá trị cho trước).
+- Đoạn kết luận tiếng Việt và tiếng Anh, báo cáo Word, file Excel đầy đủ, mã Matlab để tái lập kết quả độc lập.
+## 1.2. Yêu cầu
+- Máy tính có trình duyệt Chrome, Edge hoặc Firefox bản mới. Không cần tài khoản.
+- Bản vẽ 3D của buồng (nếu buồng không phải hình hộp, trụ hay lăng trụ đơn giản).
+- Thiết bị đo đã hiệu chuẩn, bảng ghi số liệu (mẫu ở Phụ lục A).
+> Lưu ý quan trọng: dữ liệu được lưu tự động trong trình duyệt của máy đang dùng. Hãy thường xuyên bấm "Lưu dự án" để có file .json dự phòng; khi đổi máy hoặc xóa dữ liệu trình duyệt, mở lại bằng "Mở dự án".
+
+# 2. Cơ sở phương pháp (tóm tắt để viết phần Methods)
+## 2.1. Nguyên lý xếp chồng
+Xét buồng có n nguồn (vị trí đặt bộ gia nhiệt, cửa cấp khí, hoặc cảm biến cố định đại diện cho biên) với cường độ θ₁…θₙ. Giá trị của trường tại điểm p bất kỳ được biểu diễn là tổ hợp tuyến tính:
+@eq τₚ = N₁(p)·θ₁ + N₂(p)·θ₂ + … + Nₙ(p)·θₙ    (1)
+trong đó Nᵢ(p) là giá trị của hàm dạng thứ i tại p, còn gọi là hệ số ảnh hưởng của nguồn i. Với trường khuếch tán thuần không có nguồn ngoài, ΣNᵢ ≈ 1.
+## 2.2. Xác định hệ số ảnh hưởng tại điểm khảo sát
+Giữ cố định điểm khảo sát p, thay đổi cường độ các nguồn ít nhất n lần (mỗi lần ghi θ₁…θₙ và giá trị đo τₚ) được hệ phương trình Θ·N = τ. ShapeField giải hệ này bằng bình phương tối thiểu (phân rã QR) khi số lần đo lớn hơn n, và cảnh báo khi các lần đo không độc lập.
+## 2.3. Hồi quy hàm dạng
+Với m điểm khảo sát, mỗi Nᵢ được hồi quy theo tọa độ bằng đa thức tới bậc 3:
+@eq Nᵢ(x, y, z) = Σₖ βᵢₖ·xᵃ·yᵇ·zᶜ,   a + b + c ≤ 3    (2)
+Kết quả gồm hệ số βᵢₖ, sai số chuẩn, kiểm định t, R², R² hiệu chỉnh và ANOVA (kiểm định F). Có thể đưa chính các nguồn vào tập hồi quy với điều kiện Nᵢ(nguồn j) = δᵢⱼ để hàm dạng ổn định hơn. Dạng hàm được chọn khách quan bằng sai số kiểm tra chéo bỏ-một-điểm (LOOCV) kết hợp tiêu chí ổn định khi ngoại suy trong buồng.
+## 2.4. Hình học buồng bất kỳ
+Buồng được mô tả bằng một mặt kín gồm các tam giác. Một điểm thuộc buồng khi tia song song trục x xuất phát từ điểm đó cắt bề mặt một số lẻ lần (phép bắn tia — ray casting). Mọi phép tính trường, thống kê, cực trị và bài toán nghịch chỉ xét các điểm bên trong buồng; thống kê là thống kê theo thể tích trên lưới đều.
+## 2.5. Bài toán thuận, nghịch và mô hình đối chứng
+- Bài toán thuận: cho (x, y, z) và θᵢ, tính T theo (1).
+- Bài toán nghịch: tìm (x, y, z) trong buồng sao cho T = k bằng cực tiểu (T − k)² có hàm phạt khi ra ngoài hình khối (Nelder–Mead nhiều điểm xuất phát, tương tự GRG/Solver của Excel). Tương tự cho max/min của trường.
+- Mô hình đối chứng lý thuyết: phần tử 8 nút Nᵢ = ⅛(1 + r·rᵢ)(1 + s·sᵢ)(1 + t·tᵢ) cho buồng hình hộp có 8 nguồn ở 8 đỉnh; với hình bất kỳ dùng nội suy Shepard Nᵢ = dᵢ⁻² / Σⱼ dⱼ⁻² (dᵢ là khoảng cách tới nguồn i).
+
+# 3. Quy trình tổng thể
+|Giai đoạn|Việc chính|Sản phẩm|Thời lượng gợi ý
+|A. Thiết kế thí nghiệm|Chọn nguồn, số và vị trí điểm khảo sát, kế hoạch thay đổi cường độ, điểm kiểm chứng|Sơ đồ bố trí, bảng kế hoạch đo|1–2 tuần
+|B. Chuẩn bị hình học|Lập bản vẽ 3D kín hoặc đo kích thước, thống nhất hệ trục và đơn vị|File STL/DXF, bảng tọa độ|2–5 ngày
+|C. Đo và ghi số liệu|Đo theo kế hoạch, ghi đúng mẫu, kiểm tra ngay tại hiện trường|Bảng số liệu thô (Excel)|Theo thí nghiệm
+|D. Giải trên ShapeField|Tab 1 → 7, kiểm tra từng bước|Hàm dạng, trường, thống kê|1 buổi
+|E. Đánh giá và kiểm chứng|Kiểm tra các tiêu chí ở Mục 7, so sánh với điểm đo độc lập|Bảng sai số, biểu đồ kiểm chứng|1–2 ngày
+|F. Viết bài|Chọn hình, bảng, viết Methods/Results/Discussion|Bản thảo bài báo|2–4 tuần
+
+# 4. Giai đoạn A — Thiết kế thí nghiệm
+Đây là giai đoạn quyết định chất lượng kết quả. Phần lớn các mô hình không đạt (R² thấp, trường dao động, không có ý nghĩa thống kê) là do thiếu điểm khảo sát hoặc bố trí điểm không hợp lý — lỗi này không sửa được bằng phần mềm.
+## 4.1. Chọn nguồn
+- Nguồn là những vị trí mà cường độ có thể điều khiển hoặc đo được độc lập: bộ gia nhiệt, miệng cấp hơi/khí, hoặc cảm biến cố định đặt trên thành buồng đại diện cho điều kiện biên.
+- Số nguồn n nên vừa đủ để mô tả biên; mỗi nguồn thêm vào đòi hỏi thêm số lần đo và số điểm khảo sát.
+- Ghi tọa độ nguồn trong cùng hệ trục với bản vẽ (xem Mục 5).
+## 4.2. Số điểm khảo sát
+Gọi p là số hệ số của dạng hàm hồi quy. Quy tắc tối thiểu:
+|Dạng hàm|Số hệ số p|Số điểm khảo sát tối thiểu (m ≥ p + 5)|Khuyến nghị
+|Tuyến tính|4|9|≥ 15
+|Tam tuyến tính / như Matlab|8|13|≥ 20
+|Bậc 2 đầy đủ|10|15|≥ 25
+|Bậc 2 + xyz|11|16|≥ 25
+|Bậc 3 đầy đủ|20|25|≥ 40
+> Ví dụ cảnh báo: số liệu luận văn gốc có 9 điểm cho dạng 8 hệ số — chỉ còn 1 bậc tự do. Hệ số hồi quy khớp đúng tại điểm đo nhưng trường dự báo giữa các điểm dao động tới ±10⁶ °C. ShapeField sẽ phát hiện và cảnh báo trường hợp này; cách khắc phục đúng là đo thêm điểm.
+## 4.3. Bố trí điểm khảo sát
+- Phủ đều toàn bộ thể tích buồng theo cả ba phương, kể cả các góc khuất và nhánh của hình khối (ví dụ hai cánh của buồng chữ L).
+- Tránh để các điểm nằm trên một đường thẳng hoặc một mặt phẳng (gây đa cộng tuyến, phần mềm sẽ phải loại số hạng).
+- Nên dùng lưới đều có xáo trộn nhẹ hoặc thiết kế Latin hypercube; có thêm vài điểm gần nguồn và gần thành buồng.
+- Dành riêng 15–25% số điểm làm điểm kiểm chứng độc lập — không dùng để hồi quy.
+## 4.4. Kế hoạch thay đổi cường độ nguồn (nếu cần xác định Nᵢ từ số đo thô)
+- Tại mỗi điểm khảo sát cần ít nhất n lần đo, khuyến nghị n + 2 đến 2n lần để giải bình phương tối thiểu và ước lượng sai số.
+- Các bộ cường độ phải khác nhau đủ lớn và độc lập tuyến tính (không thay đổi tất cả nguồn cùng tỉ lệ). Cách đơn giản: mỗi lần tăng/giảm một nguồn so với mức nền, kết hợp vài lần thay đổi đồng thời ngẫu nhiên.
+- Chờ trường đạt trạng thái ổn định (dừng) trước mỗi lần ghi.
+## 4.5. Đo lường và độ không đảm bảo đo
+- Hiệu chuẩn cảm biến trước thí nghiệm; ghi rõ hãng, model, độ chính xác, độ phân giải (cần cho phần Methods).
+- Mỗi giá trị nên là trung bình của nhiều lần đọc trong khoảng ổn định; ghi cả min–max để dùng làm khoảng đo trong tab Kiểm chứng.
+- Ghi điều kiện môi trường (nhiệt độ, độ ẩm phòng) và thời gian đo.
+
+# 5. Giai đoạn B — Chuẩn bị hình học buồng
+## 5.1. Chọn cách mô tả hình học
+|Hình dạng buồng|Cách nhập trong ShapeField
+|Hình hộp chữ nhật|Chọn "Hộp chữ nhật", nhập x, y, z min–max
+|Hình trụ tròn (nằm hoặc đứng)|Chọn "Trụ tròn", nhập trục, tâm, bán kính, hai đầu
+|Mặt bằng đa giác, trần phẳng (chữ L, T, U, hình thang…)|Chọn "Lăng trụ đáy đa giác", nhập các đỉnh mặt bằng và z đáy/z đỉnh
+|Hình phức tạp (trần vòm, có hốc, nghiêng…)|Lập bản vẽ 3D và xuất STL / OBJ / DXF
+## 5.2. Xuất bản vẽ 3D
+- SolidWorks / Inventor / Fusion 360 / Creo: File → Save As → STL; chọn đơn vị trùng với đơn vị đo (thường là mm).
+- AutoCAD: lệnh STLOUT hoặc 3DPRINT với vật thể solid; hoặc lưu DXF chứa 3DFACE / Polyface mesh. Khối Solid ACIS trong DXF không đọc được — hãy xuất STL.
+- SketchUp / Revit: xuất STL hoặc OBJ.
+- Mô hình phải là khối kín (watertight): không có lỗ, không có mặt hở. Nếu là mô hình không gian bên trong buồng thì vẽ khối "lòng buồng", không vẽ vỏ có chiều dày.
+- Có thể đặt các điểm (POINT) trong DXF trên các layer riêng, ví dụ NGUON, DO, KIEMCHUNG — ShapeField sẽ đọc và cho phép gán nhanh theo layer.
+## 5.3. Thống nhất hệ trục và đơn vị
+- Chọn một góc buồng làm gốc O, trục z hướng lên. Đo tọa độ mọi nguồn và điểm khảo sát trong hệ này.
+- Nếu bản vẽ dùng trục Y hướng lên (thường gặp ở OBJ/STL từ phần mềm đồ họa), chọn "Y hướng lên → đổi sang Z lên".
+- Nếu bản vẽ theo mét mà số liệu theo milimét, đặt "Tỉ lệ" = 1000.
+- Dùng nút "Đưa góc bản vẽ về (0,0,0)" khi gốc bản vẽ khác gốc đo.
+
+# 6. Giai đoạn D — Thực hiện trên ShapeField từng bước
+Mở https://thinhnvhusthithub.github.io/shapefield/. Để làm quen, bấm "Ví dụ 2: buồng chữ L (giả lập)" rồi "▶ Giải toàn bộ" và xem qua các tab trước khi nhập số liệu thật. Các hình minh họa trong mục này được tạo từ ví dụ 2.
+> Ví dụ 2 dùng dữ liệu GIẢ LẬP để minh họa thao tác. Tuyệt đối không đưa các con số của ví dụ này vào luận án hay bài báo.
+## 6.1. Tab 1 — Bài toán và hình học
+1. Nhập tên dự án, đại lượng khảo sát (ví dụ Nhiệt độ), đơn vị (°C), đơn vị tọa độ (mm) và số nguồn n.
+2. Chọn "Dạng hình khối" và nhập thông số theo Mục 5.1, hoặc chọn file bản vẽ.
+3. Nhập tọa độ các nguồn vào bảng (có thể dán trực tiếp từ Excel bằng Ctrl+V vào ô đầu tiên).
+4. Xem khung "Xem trước hình học & vị trí điểm" (kéo chuột để xoay) và bảng thông tin bên cạnh.
+!img geo.jpg|Hình 1. Khung xem trước hình học buồng chữ L: nguồn (◆) và điểm khảo sát (●); điểm nằm ngoài hình học được tô đỏ.
+Kiểm tra bắt buộc trước khi sang bước sau:
+- "Số mặt tam giác … bề mặt kín ✓". Nếu báo "chưa kín", sửa bản vẽ.
+- Thể tích tính theo lưới kiểm tra gần bằng thể tích bề mặt (lệch dưới khoảng 2%).
+- Không có nguồn hoặc điểm khảo sát nào nằm "ngoài hình học". Nếu có, gần như chắc chắn là lệch hệ trục hoặc đơn vị — chỉnh tỉ lệ, trục, dịch gốc hoặc sửa tọa độ.
+## 6.2. Tab 2 — Dữ liệu thực nghiệm
+Chọn một trong hai cách nhập:
+- A. Số liệu đo thô: mỗi dòng là một lần đo gồm mã điểm, x, y, z, θ₁…θₙ, τ. Mỗi điểm cần ít nhất n dòng. Nút "Tải file mẫu (.csv)" cho cấu trúc cột chuẩn.
+- B. Đã có hệ số ảnh hưởng: mỗi dòng là x, y, z, N₁…Nₙ.
+Đánh dấu "Đưa chính các nguồn vào hồi quy" khi số điểm khảo sát ít hoặc khi muốn hàm dạng thỏa Nᵢ(nguồn j) = δᵢⱼ. Bấm "Tính hệ số ảnh hưởng" và kiểm tra:
+- Không có dòng báo lỗi "ma trận suy biến" (nếu có: các lần đo tại điểm đó chưa đủ độc lập).
+- ΣNᵢ tại các điểm gần 1. Lệch lớn cho thấy sai số đo, nguồn ngoài chưa kể đến, hoặc cần đo thêm lần.
+## 6.3. Tab 3 — Hồi quy hàm dạng
+1. Bấm "Tự chọn dạng hàm tốt nhất". Bảng kết quả so sánh các dạng theo sai số kiểm tra chéo (LOOCV), R² trung bình và độ lớn |Nᵢ| trong buồng; dạng được chọn tô xanh.
+2. Có thể chọn thủ công các số hạng (bậc 0–3) hoặc dùng các mẫu có sẵn.
+3. Bấm "Hồi quy & phân tích phương sai" và đọc: số bậc tự do sai số, R², R² hiệu chỉnh, p của kiểm định F cho từng Nᵢ, các số hạng bị loại do đa cộng tuyến.
+!img parity.jpg|Hình 2. So sánh Nᵢ thực nghiệm và Nᵢ hồi quy (điểm càng gần đường chéo càng tốt).
+!img sum.jpg|Hình 3. Kiểm tra tổng ΣNᵢ tại các điểm khảo sát (lý tưởng bằng 1).
+## 6.4. Tab 4 — Trường và biểu đồ
+1. Nhập cường độ các nguồn θᵢ tại thời điểm cần phân tích (ví dụ chế độ vận hành danh định).
+2. Chọn mô hình (thực nghiệm / lý thuyết tổng quát / lý thuyết 8 nút), bảng màu và khoảng mục tiêu (ví dụ khoảng nhiệt độ yêu cầu của quá trình).
+3. Bấm "Vẽ trường". Đọc các chỉ số: min, max kèm tọa độ, trung bình theo thể tích ± độ lệch chuẩn, CV, phần trăm thể tích đạt khoảng mục tiêu.
+4. Xoay hình 3D đến góc nhìn rõ nhất; chọn mặt cắt XY/XZ/YZ và kéo thanh trượt đến vị trí cần trình bày. Bấm "Tải PNG (600 dpi)" để lấy hình cho bài báo.
+!img f3d.jpg|Hình 4. Trường nhiệt độ 3D bên trong buồng chữ L (chỉ các điểm bên trong hình khối được tính và hiển thị).
+!img sxy.jpg|Hình 5. Mặt cắt ngang z = 1500 mm với đường đồng mức; vùng xám nằm ngoài buồng, đường đậm là biên tiết diện.
+!img sxz.jpg|Hình 6. Mặt cắt đứng y = 1500 mm.
+> Nếu xuất hiện khung đỏ "Mô hình thực nghiệm mất ổn định khi ngoại suy", KHÔNG dùng trường đó để kết luận. Bấm "Tự chọn dạng hàm ổn định" hoặc dùng mô hình lý thuyết, và lên kế hoạch đo thêm điểm.
+## 6.5. Tab 5 — Bài toán thuận và nghịch
+- Bài toán thuận: nhập (x, y, z) → nhận giá trị theo hàm thực nghiệm và lý thuyết, kèm các Nᵢ và ΣNᵢ. Dùng để dự báo tại vị trí đặt sản phẩm.
+- Bài toán nghịch: nhập giá trị k và số điểm cần tìm → nhận các vị trí trong buồng có T = k (nằm trên mặt đẳng trị). Dùng để xác định vùng đạt yêu cầu hoặc vị trí đặt cảm biến điều khiển.
+- Tìm max/min: cho vị trí nóng nhất/lạnh nhất trong buồng.
+## 6.6. Tab 6 — Kiểm chứng
+Nhập các điểm đo độc lập (đã dành riêng ở Mục 4.3): tọa độ, giá trị đo và khoảng min–max nếu có. Nếu cường độ nguồn lúc đo khác tab 4, bỏ chọn "Dùng cường độ nguồn ở tab 4" và nhập θᵢ cho từng điểm. Bấm "So sánh" để nhận MAE, RMSE, sai số lớn nhất, MAPE, tỉ lệ dự báo nằm trong khoảng đo, cho cả hàm thực nghiệm và hàm lý thuyết.
+!img val.jpg|Hình 7. So sánh giá trị đo kiểm chứng (kèm khoảng min–max) với dự báo của hàm dạng thực nghiệm và hàm dạng lý thuyết.
+## 6.7. Tab 7 — Kết luận và xuất kết quả
+- Chọn ngôn ngữ Tiếng Việt / English và bấm "Viết kết luận". Đoạn văn được sinh từ chính số liệu tính được — dùng làm khung, cần biên tập lại theo văn phong của bạn.
+- "Báo cáo Word" — toàn bộ bảng, phương trình và hình; dùng làm phụ lục hoặc báo cáo tiến độ.
+- "Excel" — mọi bảng (hình học, nguồn, hệ số ảnh hưởng, hệ số hồi quy, ANOVA, phương trình đủ chữ số, thống kê, bài toán nghịch, kiểm chứng).
+- "Mã Matlab" — tái lập trường độc lập để đối chiếu, hoặc vẽ lại hình theo yêu cầu của tạp chí.
+- "CSV lưới" — giá trị trường tại các điểm lưới trong buồng, dùng cho Origin, Python, Tecplot, ParaView.
+- Bấm "Lưu dự án" để lưu file .json — đây là dữ liệu gốc cần nộp kèm (data availability).
+
+# 7. Giai đoạn E — Đánh giá độ tin cậy trước khi viết
+Chỉ đưa kết quả vào bài báo khi đạt các tiêu chí sau. Ngưỡng là gợi ý thực hành; hãy tham khảo thêm các bài đã đăng trên tạp chí mục tiêu.
+|Tiêu chí|Nơi xem|Đạt|Nếu không đạt
+|Điểm nằm trong hình học|Tab 1|100% nguồn và điểm khảo sát trong hoặc trên bề mặt|Sửa hệ trục, đơn vị, tọa độ
+|ΣNᵢ tại điểm khảo sát|Tab 2|Lệch khỏi 1 không quá khoảng 0,1–0,2|Kiểm tra sai số đo, nguồn ngoài, đo thêm lần
+|Bậc tự do sai số|Tab 3|≥ 5 (càng lớn càng tốt)|Thêm điểm hoặc giảm số hạng
+|Ý nghĩa thống kê|Tab 3|p (kiểm định F) < 0,05 cho các Nᵢ chính|Thêm điểm, đổi dạng hàm
+|R² hiệu chỉnh|Tab 3|Càng cao càng tốt; so sánh tương đối giữa các dạng|Đổi dạng hàm theo LOOCV
+|Ổn định khi ngoại suy|Tab 4|Không có cảnh báo đỏ; giá trị ngoài khoảng θ chỉ chiếm phần nhỏ thể tích|Tự chọn dạng ổn định, đưa nguồn vào hồi quy
+|Kiểm chứng độc lập|Tab 6|RMSE nhỏ so với biên độ biến thiên của trường và gần độ chính xác thiết bị đo|Xem lại bố trí điểm, đo thêm
+|So với lý thuyết|Tab 6|Hàm thực nghiệm có RMSE nhỏ hơn hàm lý thuyết|Nêu rõ trong phần thảo luận
+> Nguyên tắc trung thực khoa học: báo cáo đầy đủ cả các chỉ số chưa tốt (ví dụ R² thấp của một vài Nᵢ), không chỉ chọn những gì đẹp. Không dùng số liệu giả lập hoặc số liệu "làm tròn cho đẹp". Lưu toàn bộ số liệu thô và file dự án.
+
+# 8. Giai đoạn F — Đưa kết quả vào bài báo quốc tế
+## 8.1. Cấu trúc bài báo (IMRaD) và nội dung lấy từ ShapeField
+|Phần|Nội dung|Lấy từ ShapeField
+|Introduction|Bài toán phân bố trường trong buồng, khoảng trống nghiên cứu (hình khối phức tạp, chi phí CFD), mục tiêu|—
+|Materials and Methods|Mô tả buồng, nguồn, thiết bị đo, kế hoạch thí nghiệm, phương pháp hàm dạng, hồi quy, tiêu chí chọn dạng hàm, kiểm chứng|Mục 2 tài liệu này; Hình 1; bảng nguồn
+|Results|Hàm dạng và ANOVA; trường 3D và mặt cắt; thống kê đồng đều; bài toán nghịch; kiểm chứng|Tab 3–6; file Excel; hình PNG 600 dpi
+|Discussion|Ý nghĩa vật lý của phân bố, so sánh với lý thuyết và các nghiên cứu khác, hạn chế|Tab 6; kết luận tự sinh (biên tập lại)
+|Conclusions|Các phát hiện chính có số liệu cụ thể|Tab 7
+|Data availability|Nơi lưu số liệu và file dự án|File .json, Excel
+## 8.2. Bộ hình và bảng đề xuất
+- Fig. 1: Sơ đồ buồng và bố trí nguồn, điểm khảo sát, điểm kiểm chứng (tab 1, tải PNG; có thể vẽ lại bằng phần mềm CAD).
+- Fig. 2: Biểu đồ Nᵢ thực nghiệm so với hồi quy (tab 3).
+- Fig. 3: Trường 3D trong buồng (tab 4).
+- Fig. 4: Hai hoặc ba mặt cắt đặc trưng có đường đồng mức (tab 4).
+- Fig. 5: Kiểm chứng: đo so với dự báo của hai mô hình (tab 6).
+- Table 1: Tọa độ nguồn và cường độ vận hành.
+- Table 2: Hệ số hồi quy của các hàm dạng kèm SE và p (sheet "He so hoi quy").
+- Table 3: R², R² hiệu chỉnh, F, p cho từng Nᵢ (sheet "ANOVA").
+- Table 4: Chỉ số đồng đều theo thể tích và chỉ số sai số kiểm chứng.
+Yêu cầu kỹ thuật của hình: độ phân giải ≥ 600 dpi cho hình đường nét (ShapeField xuất 600 dpi); chữ trên hình tối thiểu khoảng 8 pt khi in; nên dùng bảng màu Viridis hoặc Parula thay cho Jet vì thân thiện với người mù màu và in đen trắng tốt hơn; nhãn trục bằng tiếng Anh khi nộp tạp chí quốc tế (vẽ lại từ CSV hoặc Matlab nếu cần).
+## 8.3. Mẫu đoạn Methods (tiếng Anh) — điền số liệu của bạn
+@code The chamber interior (volume [V] m³) was represented by a closed triangulated surface exported from [CAD software] as an STL file. A Cartesian frame with the origin at [corner] and the z-axis pointing upward was used for all measurements. [n] sources were located at the positions listed in Table 1.
+@code At each of the [m] survey points, the source intensities were varied [k] times (k ≥ n) and the steady-state response was recorded with [sensor model, accuracy ±… °C]. The influence coefficients Nᵢ were obtained by least-squares solution of Θ·N = τ.
+@code Each shape function Nᵢ(x, y, z) was approximated by a polynomial of the form {[terms]}, fitted by ordinary least squares (QR decomposition). The form was selected by leave-one-out cross-validation among candidate polynomials up to third order, excluding forms whose predicted |Nᵢ| within the chamber exceeded three times the largest observed value. Significance was assessed by the F-test (α = 0.05).
+@code The field T(x, y, z) = Σ θᵢ·Nᵢ(x, y, z) was evaluated on a uniform grid restricted to the chamber interior (point-in-solid test by ray casting) to obtain volume-weighted statistics. Extremes and the inverse problem T = k were solved by multi-start Nelder–Mead optimisation with a penalty for points outside the chamber. The model was validated against [q] independent measurement points not used for fitting, and compared with the theoretical [8-node / Shepard inverse-distance] shape functions. Computations were performed with ShapeField (web application, https://thinhnvhusthithub.github.io/shapefield/, accessed [date]); results were cross-checked with the exported MATLAB script.
+## 8.4. Mẫu câu Results (tiếng Anh)
+@code The fitted shape functions explained [R²min–R²max] of the variance of the influence coefficients (adjusted R² [..–..]; F-test p < [..] for [x]/[n] functions; Table 3).
+@code Under the nominal operating intensities, the predicted temperature inside the chamber ranged from [min] °C at ([x; y; z]) to [max] °C at ([x; y; z]), with a volume-weighted mean of [mean] ± [SD] °C (CV = [..] %); [..] % of the chamber volume lay within the target range [lo–hi] °C (Figs. 3–4).
+@code Against [q] independent measurements, the experimental shape functions yielded MAE = [..] °C and RMSE = [..] °C, compared with RMSE = [..] °C for the theoretical shape functions, i.e. a [..] % reduction (Fig. 5).
+## 8.5. Phần hạn chế cần nêu trong Discussion
+- Mô hình là thực nghiệm, hợp lệ trong phạm vi hình học, chế độ vận hành và khoảng cường độ nguồn đã khảo sát; ngoại suy ngoài phạm vi này cần kiểm chứng thêm.
+- Giả thiết xếp chồng tuyến tính và trạng thái dừng; hiệu ứng phi tuyến (đối lưu tự nhiên mạnh, chuyển pha) có thể làm giảm độ chính xác.
+- Độ chính xác phụ thuộc số lượng và phân bố điểm khảo sát; nêu rõ số bậc tự do và kết quả kiểm chứng.
+- Hàm dạng lý thuyết dùng để đối chứng (8 nút hoặc Shepard) chỉ mang tính tham chiếu, không phải lời giải vật lý chính xác.
+## 8.6. Khai báo công cụ và dữ liệu
+- Trích dẫn ShapeField như một phần mềm: tên, địa chỉ web, ngày truy cập; kèm mã Matlab xuất ra làm tài liệu bổ sung (supplementary material) để người phản biện tái lập được.
+- Data availability statement: số liệu thô, file dự án .json và file Excel kết quả được cung cấp kèm bài hoặc lưu trên kho dữ liệu mở (Zenodo, Mendeley Data, Figshare) với DOI.
+- Nếu tạp chí yêu cầu khai báo sử dụng công cụ AI hoặc tự động hóa trong soạn thảo, nêu rõ phần kết luận tự sinh chỉ được dùng làm bản nháp và đã được tác giả biên tập, kiểm tra.
+- Nêu đóng góp của từng tác giả (CRediT) và nguồn tài trợ theo quy định của tạp chí.
+## 8.7. Danh mục kiểm tra trước khi nộp
+- Mọi con số trong bài trùng với file Excel/báo cáo của lần giải cuối cùng (giải lại sau mỗi lần sửa dữ liệu).
+- Đơn vị nhất quán (mm, m, °C) trong văn bản, hình và bảng.
+- Hình 600 dpi, nhãn tiếng Anh, bảng màu thân thiện, có thang màu và đơn vị.
+- Báo cáo đủ: số điểm, số nguồn, dạng hàm, bậc tự do, R², p, chỉ số kiểm chứng, cả chỉ số chưa tốt.
+- Không có số liệu giả lập; mọi điểm kiểm chứng không được dùng trong hồi quy.
+- Đã lưu file dự án .json, số liệu thô và mã Matlab để nộp kèm.
+
+# 9. Xử lý sự cố thường gặp
+|Hiện tượng|Nguyên nhân thường gặp|Cách xử lý
+|Nhiều điểm đỏ "ngoài hình học"|Lệch đơn vị (m/mm), lệch trục (Y lên), lệch gốc|Chỉnh Tỉ lệ, Hệ trục, Dịch gốc ở tab 1
+|"Bề mặt chưa kín"|Bản vẽ có lỗ, mặt hở, mặt trùng|Sửa bằng CAD (hoặc Meshmixer, MeshLab), xuất lại STL
+|"Không có điểm lưới nào nằm trong hình học"|Bản vẽ phẳng/không kín hoặc là vỏ mỏng|Vẽ khối lòng buồng kín
+|DXF không đọc được mặt|Khối Solid ACIS|Xuất STL từ AutoCAD (STLOUT)
+|"Ma trận suy biến" ở tab 2|Các lần đo tại một điểm không độc lập|Thay đổi từng nguồn riêng rẽ, đo thêm lần
+|Số hạng "bị loại (đa cộng tuyến)"|Điểm nằm trên một đường/mặt|Bố trí lại điểm, giảm số hạng
+|Khung đỏ "mất ổn định khi ngoại suy"|Quá ít điểm so với số hệ số|Tự chọn dạng ổn định, đưa nguồn vào hồi quy, đo thêm điểm
+|R² thấp, p > 0,05|Nhiễu đo lớn hoặc dạng hàm không phù hợp|Kiểm tra số liệu, thêm điểm, thử dạng khác theo LOOCV
+|Mất dữ liệu khi đổi máy|Dữ liệu chỉ lưu trong trình duyệt|Luôn "Lưu dự án" (.json) và "Mở dự án" trên máy mới
+
+# Phụ lục A — Mẫu bảng ghi số liệu thô (cách nhập A)
+Mỗi dòng là một lần đo. Ví dụ với n = 3 nguồn, điểm P1 đo 4 lần:
+|Mã điểm|x (mm)|y (mm)|z (mm)|θ1|θ2|θ3|τ (đo tại điểm)
+|P1|1150|525|300|60|55|50|56.8
+|P1|1150|525|300|70|55|50|60.1
+|P1|1150|525|300|60|65|50|59.3
+|P1|1150|525|300|60|55|62|57.9
+(Các con số trong bảng chỉ minh họa định dạng.) Dán toàn bộ bảng từ Excel vào ô đầu tiên của bảng ở tab 2 bằng Ctrl+V.
+
+# Phụ lục B — Thuật ngữ Việt – Anh
+|Tiếng Việt|Tiếng Anh
+|Hàm dạng thực nghiệm|Empirical shape function
+|Hệ số ảnh hưởng|Influence coefficient
+|Nguyên lý xếp chồng|Superposition principle
+|Điểm khảo sát|Survey (measurement) point
+|Điểm kiểm chứng|Validation point
+|Hồi quy bình phương tối thiểu|Ordinary least-squares regression
+|Phân tích phương sai|Analysis of variance (ANOVA)
+|Bậc tự do sai số|Residual degrees of freedom
+|Đa cộng tuyến|Multicollinearity
+|Kiểm tra chéo bỏ-một-điểm|Leave-one-out cross-validation (LOOCV)
+|Bài toán thuận / nghịch|Forward / inverse problem
+|Mặt đẳng trị|Iso-surface
+|Hệ số biến thiên|Coefficient of variation (CV)
+|Bắn tia (kiểm tra điểm trong khối)|Ray casting (point-in-solid test)
+|Bề mặt kín|Watertight surface
+|Nội suy nghịch đảo khoảng cách|Inverse distance weighting (Shepard interpolation)
