@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShapeField — Mô hình hóa trường bằng hàm dạng thực nghiệm</title>
+<link rel="stylesheet" href="styles.css?v=1">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">ShapeField <span>Dữ liệu thực nghiệm → hàm dạng → trường 3D → bài toán thuận/nghịch → kết luận</span></div>
+  <div class="topbtns">
+    <button id="btn-solve-all" class="primary">▶ Giải toàn bộ</button>
+    <button id="btn-save">Lưu dự án</button>
+    <label class="filebtn">Mở dự án<input type="file" id="in-proj" accept=".json" hidden></label>
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="t-setup" class="active">1. Bài toán</button>
+  <button data-tab="t-data">2. Dữ liệu thực nghiệm</button>
+  <button data-tab="t-reg">3. Hồi quy hàm dạng</button>
+  <button data-tab="t-field">4. Trường &amp; biểu đồ</button>
+  <button data-tab="t-inv">5. Bài toán thuận / nghịch</button>
+  <button data-tab="t-val">6. Kiểm chứng</button>
+  <button data-tab="t-concl">7. Kết luận &amp; xuất</button>
+  <button data-tab="t-help">Phương pháp</button>
+</nav>
+<main>
+
+<!-- 1. SETUP -->
+<section id="t-setup" class="tab active">
+  <div class="row">
+    <button id="btn-demo" class="primary">Nạp dữ liệu mẫu (buồng dưỡng hộ ngói — luận văn)</button>
+    <button id="btn-new" class="danger">Dự án mới (xóa dữ liệu)</button>
+    <span class="status" id="setup-status"></span>
+  </div>
+  <div class="grid3">
+    <label>Tên dự án <input id="p-name"></label>
+    <label>Đại lượng khảo sát <input id="p-param" placeholder="Nhiệt độ"></label>
+    <label>Đơn vị <input id="p-unit" placeholder="°C"></label>
+    <label>Đơn vị tọa độ <input id="p-lunit" placeholder="mm"></label>
+    <label>Số nguồn (cảm biến cố định) n <input type="number" id="p-n" min="2" max="30"></label>
+  </div>
+  <h3>Tọa độ các nguồn (cảm biến cố định)</h3>
+  <p class="muted small">Có thể copy từ Excel và dán (Ctrl+V) vào ô bất kỳ — dữ liệu tự trải ra các ô.</p>
+  <div id="g-sources" class="gridwrap"></div>
+  <h3>Miền khảo sát (biên)</h3>
+  <div class="grid6">
+    <label>x min <input id="b-xmin"></label><label>x max <input id="b-xmax"></label>
+    <label>y min <input id="b-ymin"></label><label>y max <input id="b-ymax"></label>
+    <label>z min <input id="b-zmin"></label><label>z max <input id="b-zmax"></label>
+  </div>
+  <div class="row"><button id="btn-bounds-auto">Lấy biên theo tọa độ nguồn</button></div>
+</section>
+
+<!-- 2. DATA -->
+<section id="t-data" class="tab">
+  <div class="row">
+    <label class="inline"><input type="radio" name="mode" value="raw"> <b>A. Số liệu đo thô</b> — mỗi điểm khảo sát đổi cường độ các nguồn ≥ n lần</label>
+    <label class="inline"><input type="radio" name="mode" value="direct"> <b>B. Đã có hệ số ảnh hưởng</b> (x, y, z, N1…Nn)</label>
+  </div>
+  <div id="box-raw">
+    <p class="note">Mỗi dòng là một lần đo: <b>mã điểm</b>, tọa độ điểm khảo sát (x, y, z), cường độ tại n nguồn θ1…θn và giá trị đo tại điểm khảo sát τ. Mỗi điểm cần ít nhất n dòng (n lần thay đổi cường độ nguồn). App giải hệ Θ·N = τ để ra bộ hệ số ảnh hưởng N1…Nn của điểm đó (công thức 4–5 trong luận văn).</p>
+    <div class="row"><button id="btn-raw-template">Tải file mẫu (.csv)</button><button id="btn-raw-add">+ Thêm điểm khảo sát (n dòng)</button></div>
+    <div id="g-raw" class="gridwrap tall"></div>
+  </div>
+  <div id="box-direct">
+    <p class="note">Mỗi dòng là một điểm khảo sát với tọa độ và bộ hệ số ảnh hưởng (giá trị dừng của hàm dạng) đã tính.</p>
+    <div id="g-direct" class="gridwrap tall"></div>
+  </div>
+  <div class="row">
+    <label class="inline"><input type="checkbox" id="d-incsrc"> Đưa chính các nguồn vào hồi quy (Nᵢ = 1 tại nguồn i, = 0 tại nguồn khác) — luận văn mục 2.3.2 khuyến nghị</label>
+  </div>
+  <div class="row"><button id="btn-compute-n" class="primary">Tính hệ số ảnh hưởng</button><span class="status" id="n-status"></span></div>
+  <div id="n-out"></div>
+</section>
+
+<!-- 3. REGRESSION -->
+<section id="t-reg" class="tab">
+  <h3>Dạng hàm hồi quy cho mỗi hàm dạng Nᵢ(x, y, z)</h3>
+  <div class="row">
+    <span class="muted">Mẫu:</span>
+    <button data-preset="matlab">Như file Matlab (1, x, y, z, x², y², z², xz)</button>
+    <button data-preset="thesis">Như Minitab bảng 4.19 (1, x, y, z, xy, yz, xz, xyz)</button>
+    <button data-preset="linear">Tuyến tính (1, x, y, z)</button>
+    <button data-preset="quad">Bậc 2 đầy đủ</button>
+  </div>
+  <div id="terms" class="checks"></div>
+  <div class="row"><button id="btn-reg" class="primary">Hồi quy &amp; phân tích phương sai</button><span class="status" id="reg-status"></span></div>
+  <div id="reg-summary"></div>
+  <div class="two">
+    <div><h3>Giá trị Nᵢ thực nghiệm so với hồi quy</h3><div id="ch-parity" class="chart"></div></div>
+    <div><h3>Kiểm tra tổng ΣNᵢ (lý tưởng = 1)</h3><div id="ch-sum" class="chart"></div></div>
+  </div>
+  <div id="reg-out"></div>
+</section>
+
+<!-- 4. FIELD -->
+<section id="t-field" class="tab">
+  <h3>Cường độ tại các nguồn (một thời điểm)</h3>
+  <div id="g-intens" class="gridwrap"></div>
+  <div class="row">
+    <label>Mô hình <select id="f-model"><option value="exp">Hàm dạng thực nghiệm</option><option value="theo">Hàm dạng lý thuyết (phần tử 8 nút)</option></select></label>
+    <label>Bảng màu <select id="f-cmap"><option value="jet">Jet (giống Matlab cũ)</option><option value="parula">Parula (Matlab)</option><option value="turbo">Turbo</option><option value="viridis">Viridis</option></select></label>
+    <label>Số điểm lưới mỗi trục (3D) <input type="number" id="f-grid" min="4" max="40" style="width:80px"></label>
+    <label>Khoảng mục tiêu <span class="inline"><input id="f-lo" style="width:70px"> – <input id="f-hi" style="width:70px"></span></label>
+    <button id="btn-field" class="primary">Vẽ trường</button>
+  </div>
+  <div id="field-stats"></div>
+  <div class="two">
+    <div>
+      <h3>Trường 3D <span class="muted small">(kéo chuột để xoay)</span></h3>
+      <canvas id="cv3d" class="cvs"></canvas>
+      <div class="row"><button data-dl="cv3d">Tải PNG (600 dpi)</button><button id="btn-view-reset">Góc nhìn mặc định</button></div>
+    </div>
+    <div>
+      <h3>Mặt cắt</h3>
+      <div class="row tight">
+        <select id="s-plane"><option value="xy">Mặt XY (z cố định)</option><option value="xz">Mặt XZ (y cố định)</option><option value="yz">Mặt YZ (x cố định)</option></select>
+        <input type="range" id="s-pos" min="0" max="100" value="50" style="flex:1"><span id="s-pos-lbl" class="muted"></span>
+        <label class="inline"><input type="checkbox" id="s-iso" checked> Đường đồng mức</label>
+      </div>
+      <canvas id="cvslice" class="cvs"></canvas>
+      <div class="row"><button data-dl="cvslice">Tải PNG (600 dpi)</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. INVERSE -->
+<section id="t-inv" class="tab">
+  <div class="two">
+    <div class="card">
+      <h3>Bài toán thuận — giá trị tại một điểm</h3>
+      <div class="grid3"><label>x <input id="fw-x"></label><label>y <input id="fw-y"></label><label>z <input id="fw-z"></label></div>
+      <div class="row"><button id="btn-fw" class="primary">Tính</button></div>
+      <div id="fw-out"></div>
+    </div>
+    <div class="card">
+      <h3>Bài toán nghịch — tìm điểm có giá trị cho trước</h3>
+      <div class="grid3"><label>Giá trị k <input id="iv-k"></label><label>Số điểm cần tìm <input type="number" id="iv-n" value="6" min="1" max="20"></label></div>
+      <div class="row"><button id="btn-iv" class="primary">Giải (tối ưu nhiều điểm xuất phát)</button></div>
+      <div id="iv-out"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Điểm cực trị của trường (max / min)</h3>
+    <div class="row"><button id="btn-ext" class="primary">Tìm max / min</button></div>
+    <div id="ext-out"></div>
+  </div>
+</section>
+
+<!-- 6. VALIDATION -->
+<section id="t-val" class="tab">
+  <p class="note">Nhập các điểm đo đối chứng độc lập (không dùng để hồi quy): tọa độ, cường độ các nguồn lúc đo và giá trị đo thực tế (có thể nhập khoảng min–max). App so sánh với hàm dạng thực nghiệm và hàm dạng lý thuyết — giống bảng 2.1 / hình 2.8 của luận văn.</p>
+  <label class="inline"><input type="checkbox" id="v-same" checked> Dùng cường độ nguồn ở tab 4 cho tất cả điểm đối chứng</label>
+  <div id="g-val" class="gridwrap tall"></div>
+  <div class="row"><button id="btn-val" class="primary">So sánh</button><span class="status" id="val-status"></span></div>
+  <div id="val-out"></div>
+  <div id="ch-val" class="chart"></div>
+</section>
+
+<!-- 7. CONCLUSION -->
+<section id="t-concl" class="tab">
+  <div class="row">
+    <label>Ngôn ngữ <select id="c-lang"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+    <button id="btn-concl" class="primary">Viết kết luận</button>
+    <button id="btn-copy-concl">Copy</button>
+  </div>
+  <div id="concl" class="paper"></div>
+  <h3>Xuất kết quả</h3>
+  <div class="row">
+    <button id="btn-x-report" class="primary">Báo cáo Word (.doc) kèm biểu đồ</button>
+    <button id="btn-x-xlsx">Excel (tất cả bảng)</button>
+    <button id="btn-x-matlab">Mã Matlab (.m) vẽ trường</button>
+    <button id="btn-x-csv">CSV lưới trường (x, y, z, giá trị)</button>
+  </div>
+</section>
+
+<!-- HELP -->
+<section id="t-help" class="tab">
+  <div class="paper small-paper">
+    <h2>Phương pháp hàm dạng thực nghiệm</h2>
+    <p>Trường có n nguồn với cường độ θ₁…θₙ. Giá trị tại điểm p là tổ hợp xếp chồng: <b>τₚ = N₁θ₁ + N₂θ₂ + … + Nₙθₙ</b>, trong đó Nᵢ là giá trị dừng của hàm dạng nguồn i tại p (hệ số ảnh hưởng).</p>
+    <ol>
+      <li><b>Xác định Nᵢ tại mỗi điểm khảo sát:</b> giữ nguyên điểm p, thay đổi cường độ các nguồn ít nhất n lần, mỗi lần ghi θ₁…θₙ và τₚ → hệ n phương trình Θ·N = τ. Nếu đo nhiều hơn n lần, app giải bình phương tối thiểu.</li>
+      <li><b>Hồi quy hàm dạng:</b> với m điểm khảo sát, mỗi Nᵢ được hồi quy theo (x, y, z) với dạng hàm đã chọn (bình phương tối thiểu, phân rã QR, tự loại số hạng đa cộng tuyến). Kết quả gồm hệ số, sai số chuẩn, t, p-value, R², R² hiệu chỉnh và bảng phân tích phương sai (ANOVA, kiểm định F).</li>
+      <li><b>Trường:</b> T(x, y, z) = Σ θᵢ·fᵢ(x, y, z), quét toàn miền để vẽ 3D, mặt cắt, thống kê độ đồng đều, tỉ lệ thể tích trong khoảng mục tiêu.</li>
+      <li><b>Bài toán thuận:</b> cho (x, y, z) → T. <b>Bài toán nghịch:</b> tìm (x, y, z) để T = k: cực tiểu (T − k)² trong miền biên (Nelder–Mead nhiều điểm xuất phát, tương tự GRG/Solver của Excel); tìm max/min của trường.</li>
+      <li><b>Hàm dạng lý thuyết</b> (phần tử 8 nút): Nᵢ = ⅛(1 + r rᵢ)(1 + s sᵢ)(1 + t tᵢ), r, s, t là tọa độ tự nhiên quy về [−1, 1]. Dùng để đối chứng với hàm thực nghiệm.</li>
+    </ol>
+    <p class="muted">Gợi ý thiết kế thí nghiệm: số điểm khảo sát m nên lớn hơn số hệ số của hàm hồi quy ít nhất 3–5 để có bậc tự do cho kiểm định; các điểm nên phân bố đều trong miền (tránh nằm trên một đường thẳng — gây đa cộng tuyến giữa x và y).</p>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+<script src="app.js?v=3"></script>
+</body>
+</html>
