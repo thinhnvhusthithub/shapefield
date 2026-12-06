@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ShapeField — Mô hình hóa trường bằng hàm dạng thực nghiệm</title>
-<link rel="stylesheet" href="styles.css?v=1">
+<title>ShapeField — Hàm dạng thực nghiệm cho buồng hình khối bất kỳ</title>
+<link rel="stylesheet" href="styles.css?v=2">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 <header class="top">
-  <div class="brand">ShapeField <span>Dữ liệu thực nghiệm → hàm dạng → trường 3D → bài toán thuận/nghịch → kết luận</span></div>
+  <div class="brand">ShapeField <span>Bản vẽ 3D + dữ liệu thực nghiệm → hàm dạng → trường trong buồng → bài toán thuận/nghịch → kết luận</span></div>
   <div class="topbtns">
     <button id="btn-solve-all" class="primary">▶ Giải toàn bộ</button>
     <button id="btn-save">Lưu dự án</button>
@@ -31,7 +31,8 @@
 <!-- 1. SETUP -->
 <section id="t-setup" class="tab active">
   <div class="row">
-    <button id="btn-demo" class="primary">Nạp dữ liệu mẫu (buồng dưỡng hộ ngói — luận văn)</button>
+    <button id="btn-demo" class="primary">Ví dụ 1: buồng hình hộp (số liệu luận văn)</button>
+    <button id="btn-demo-l">Ví dụ 2: buồng chữ L (giả lập)</button>
     <button id="btn-new" class="danger">Dự án mới (xóa dữ liệu)</button>
     <span class="status" id="setup-status"></span>
   </div>
@@ -40,18 +41,67 @@
     <label>Đại lượng khảo sát <input id="p-param" placeholder="Nhiệt độ"></label>
     <label>Đơn vị <input id="p-unit" placeholder="°C"></label>
     <label>Đơn vị tọa độ <input id="p-lunit" placeholder="mm"></label>
-    <label>Số nguồn (cảm biến cố định) n <input type="number" id="p-n" min="2" max="30"></label>
+    <label>Số nguồn (cảm biến cố định) n <input type="number" id="p-n" min="1" max="60"></label>
   </div>
+
+  <h3>Hình học buồng (miền khảo sát)</h3>
+  <div class="row">
+    <label>Dạng hình khối <select id="g-type">
+      <option value="box">Hộp chữ nhật</option>
+      <option value="cyl">Trụ tròn</option>
+      <option value="poly">Lăng trụ đáy đa giác (mặt bằng chữ L, T, U, hình thang…)</option>
+      <option value="mesh">Hình bất kỳ — nạp bản vẽ 3D (STL / OBJ / DXF)</option>
+    </select></label>
+  </div>
+  <div id="geo-box">
+    <div class="grid6">
+      <label>x min <input id="b-xmin"></label><label>x max <input id="b-xmax"></label>
+      <label>y min <input id="b-ymin"></label><label>y max <input id="b-ymax"></label>
+      <label>z min <input id="b-zmin"></label><label>z max <input id="b-zmax"></label>
+    </div>
+    <div class="row"><button id="btn-bounds-auto">Lấy biên theo tọa độ nguồn</button></div>
+  </div>
+  <div id="geo-cyl">
+    <div class="grid6">
+      <label>Trục song song <select data-geo="cyl.axis"><option value="z">z</option><option value="x">x</option><option value="y">y</option></select></label>
+      <label id="lb-c1">x tâm <input data-geo="cyl.c1"></label><label id="lb-c2">y tâm <input data-geo="cyl.c2"></label>
+      <label>Bán kính <input data-geo="cyl.r"></label>
+      <label id="lb-a0">z đầu <input data-geo="cyl.a0"></label><label id="lb-a1">z cuối <input data-geo="cyl.a1"></label>
+    </div>
+  </div>
+  <div id="geo-poly">
+    <p class="note">Nhập các đỉnh của mặt bằng (x, y) theo thứ tự đi vòng quanh chu vi (thuận hoặc ngược chiều kim đồng hồ). Đa giác có thể lõm (chữ L, T, U…). Buồng được đùn từ z đáy đến z đỉnh.</p>
+    <div class="two">
+      <div id="g-poly" class="gridwrap"></div>
+      <div class="grid3" style="align-content:start"><label>z đáy <input data-geo="poly.z0"></label><label>z đỉnh <input data-geo="poly.z1"></label></div>
+    </div>
+  </div>
+  <div id="geo-mesh">
+    <p class="note">Nạp bản vẽ 3D dạng khối kín: <b>STL</b> (ASCII hoặc nhị phân — xuất được từ SolidWorks, Inventor, Fusion 360, SketchUp, Revit, AutoCAD lệnh STLOUT/3DPRINT), <b>OBJ</b>, hoặc <b>DXF</b> (3DFACE / Polyface mesh). Các thực thể <b>POINT</b> trong DXF (và đỉnh rời trong OBJ) được đọc thành điểm để gán làm nguồn / điểm khảo sát. Tọa độ bản vẽ phải cùng hệ trục với số liệu đo — dùng tỉ lệ, đổi trục và dịch gốc bên dưới để khớp.</p>
+    <div class="row">
+      <label class="filebtn primary-file">Chọn file bản vẽ…<input type="file" id="in-mesh" accept=".stl,.obj,.dxf" hidden></label>
+      <span class="muted" id="mesh-name"></span>
+      <button id="btn-mesh-clear" class="sm danger">Xóa bản vẽ</button>
+    </div>
+    <div class="grid6">
+      <label>Tỉ lệ (nhân tọa độ) <input data-geo="mesh.scale" title="vd. 1000 nếu bản vẽ theo m mà số liệu theo mm"></label>
+      <label>Hệ trục bản vẽ <select data-geo="mesh.axes"><option value="none">Giữ nguyên (z hướng lên)</option><option value="yup">Y hướng lên → đổi sang Z lên</option><option value="zdown">Lật y, z (z hướng xuống)</option></select></label>
+      <label>Dịch gốc Δx <input data-geo="mesh.dx"></label><label>Δy <input data-geo="mesh.dy"></label><label>Δz <input data-geo="mesh.dz"></label>
+      <label>&nbsp;<button id="btn-mesh-origin" class="sm">Đưa góc bản vẽ về (0,0,0)</button></label>
+    </div>
+    <div id="mesh-pts"></div>
+  </div>
+
   <h3>Tọa độ các nguồn (cảm biến cố định)</h3>
-  <p class="muted small">Có thể copy từ Excel và dán (Ctrl+V) vào ô bất kỳ — dữ liệu tự trải ra các ô.</p>
+  <p class="muted small">Có thể copy từ Excel và dán (Ctrl+V) vào ô bất kỳ — dữ liệu tự trải ra các ô. Nguồn có thể nằm trên thành buồng hoặc bên trong.</p>
   <div id="g-sources" class="gridwrap"></div>
-  <h3>Miền khảo sát (biên)</h3>
-  <div class="grid6">
-    <label>x min <input id="b-xmin"></label><label>x max <input id="b-xmax"></label>
-    <label>y min <input id="b-ymin"></label><label>y max <input id="b-ymax"></label>
-    <label>z min <input id="b-zmin"></label><label>z max <input id="b-zmax"></label>
+
+  <h3>Xem trước hình học &amp; vị trí điểm <span class="muted small">(kéo chuột để xoay)</span></h3>
+  <div class="two">
+    <div><canvas id="cvgeo" class="cvs"></canvas>
+      <div class="row"><button id="btn-geo" class="primary">Cập nhật</button><button id="btn-geo-png">Tải PNG (600 dpi)</button><button id="btn-geo-stl">Xuất hình học ra STL</button></div></div>
+    <div id="geo-info"></div>
   </div>
-  <div class="row"><button id="btn-bounds-auto">Lấy biên theo tọa độ nguồn</button></div>
 </section>
 
 <!-- 2. DATA -->
@@ -84,10 +134,12 @@
     <button data-preset="matlab">Như file Matlab (1, x, y, z, x², y², z², xz)</button>
     <button data-preset="thesis">Như Minitab bảng 4.19 (1, x, y, z, xy, yz, xz, xyz)</button>
     <button data-preset="linear">Tuyến tính (1, x, y, z)</button>
-    <button data-preset="quad">Bậc 2 đầy đủ</button>
+    <button data-preset="quad">Bậc 2 đầy đủ (10)</button>
+    <button data-preset="cubic">Bậc 3 đầy đủ (20)</button>
   </div>
   <div id="terms" class="checks"></div>
-  <div class="row"><button id="btn-reg" class="primary">Hồi quy &amp; phân tích phương sai</button><span class="status" id="reg-status"></span></div>
+  <div class="row"><button id="btn-reg" class="primary">Hồi quy &amp; phân tích phương sai</button><button id="btn-auto">Tự chọn dạng hàm tốt nhất (kiểm tra chéo + ổn định trong buồng)</button><span class="status" id="reg-status"></span></div>
+  <div id="auto-out"></div>
   <div id="reg-summary"></div>
   <div class="two">
     <div><h3>Giá trị Nᵢ thực nghiệm so với hồi quy</h3><div id="ch-parity" class="chart"></div></div>
@@ -101,7 +153,7 @@
   <h3>Cường độ tại các nguồn (một thời điểm)</h3>
   <div id="g-intens" class="gridwrap"></div>
   <div class="row">
-    <label>Mô hình <select id="f-model"><option value="exp">Hàm dạng thực nghiệm</option><option value="theo">Hàm dạng lý thuyết (phần tử 8 nút)</option></select></label>
+    <label>Mô hình <select id="f-model"><option value="exp">Hàm dạng thực nghiệm</option><option value="idw">Lý thuyết tổng quát — Shepard (mọi hình, mọi n)</option><option value="theo">Lý thuyết 8 nút (chỉ hộp, 8 nguồn ở đỉnh)</option></select></label>
     <label>Bảng màu <select id="f-cmap"><option value="jet">Jet (giống Matlab cũ)</option><option value="parula">Parula (Matlab)</option><option value="turbo">Turbo</option><option value="viridis">Viridis</option></select></label>
     <label>Số điểm lưới mỗi trục (3D) <input type="number" id="f-grid" min="4" max="40" style="width:80px"></label>
     <label>Khoảng mục tiêu <span class="inline"><input id="f-lo" style="width:70px"> – <input id="f-hi" style="width:70px"></span></label>
@@ -185,15 +237,17 @@
     <ol>
       <li><b>Xác định Nᵢ tại mỗi điểm khảo sát:</b> giữ nguyên điểm p, thay đổi cường độ các nguồn ít nhất n lần, mỗi lần ghi θ₁…θₙ và τₚ → hệ n phương trình Θ·N = τ. Nếu đo nhiều hơn n lần, app giải bình phương tối thiểu.</li>
       <li><b>Hồi quy hàm dạng:</b> với m điểm khảo sát, mỗi Nᵢ được hồi quy theo (x, y, z) với dạng hàm đã chọn (bình phương tối thiểu, phân rã QR, tự loại số hạng đa cộng tuyến). Kết quả gồm hệ số, sai số chuẩn, t, p-value, R², R² hiệu chỉnh và bảng phân tích phương sai (ANOVA, kiểm định F).</li>
-      <li><b>Trường:</b> T(x, y, z) = Σ θᵢ·fᵢ(x, y, z), quét toàn miền để vẽ 3D, mặt cắt, thống kê độ đồng đều, tỉ lệ thể tích trong khoảng mục tiêu.</li>
-      <li><b>Bài toán thuận:</b> cho (x, y, z) → T. <b>Bài toán nghịch:</b> tìm (x, y, z) để T = k: cực tiểu (T − k)² trong miền biên (Nelder–Mead nhiều điểm xuất phát, tương tự GRG/Solver của Excel); tìm max/min của trường.</li>
-      <li><b>Hàm dạng lý thuyết</b> (phần tử 8 nút): Nᵢ = ⅛(1 + r rᵢ)(1 + s sᵢ)(1 + t tᵢ), r, s, t là tọa độ tự nhiên quy về [−1, 1]. Dùng để đối chứng với hàm thực nghiệm.</li>
+      <li><b>Hình học buồng bất kỳ:</b> buồng được mô tả bằng mặt kín gồm các tam giác (tự sinh cho hộp, trụ, lăng trụ đa giác; hoặc đọc từ bản vẽ STL/OBJ/DXF). Một điểm thuộc buồng khi tia song song trục x xuất phát từ nó cắt bề mặt một số lẻ lần (phép bắn tia — ray casting). Mọi tính toán trường, thống kê, cực trị và bài toán nghịch chỉ xét các điểm bên trong buồng.</li>
+      <li><b>Trường:</b> T(x, y, z) = Σ θᵢ·Nᵢ(x, y, z), tính trên lưới điểm bên trong buồng để vẽ 3D, mặt cắt (có đường bao tiết diện buồng), thống kê độ đồng đều theo thể tích, tỉ lệ thể tích trong khoảng mục tiêu.</li>
+      <li><b>Bài toán thuận:</b> cho (x, y, z) → T. <b>Bài toán nghịch:</b> tìm (x, y, z) trong buồng để T = k: cực tiểu (T − k)² có hàm phạt khi ra ngoài hình khối (Nelder–Mead nhiều điểm xuất phát, tương tự GRG/Solver của Excel); tìm max/min của trường.</li>
+      <li><b>Chọn dạng hàm:</b> nút "Tự chọn" so sánh các dạng đa thức (tuyến tính → bậc 3) bằng sai số kiểm tra chéo bỏ-một-điểm (LOOCV) và loại các dạng dao động mạnh khi ngoại suy trong buồng.</li>
+      <li><b>Hàm dạng lý thuyết để đối chứng:</b> (a) phần tử 8 nút Nᵢ = ⅛(1 + r rᵢ)(1 + s sᵢ)(1 + t tᵢ) — chỉ áp dụng cho buồng hình hộp có 8 nguồn ở 8 đỉnh; (b) dạng tổng quát cho hình bất kỳ và số nguồn bất kỳ: Nᵢ = dᵢ⁻² / Σⱼ dⱼ⁻² (nội suy Shepard, dᵢ là khoảng cách tới nguồn i), thỏa Nᵢ(nguồn j) = δᵢⱼ và ΣNᵢ = 1.</li>
     </ol>
     <p class="muted">Gợi ý thiết kế thí nghiệm: số điểm khảo sát m nên lớn hơn số hệ số của hàm hồi quy ít nhất 3–5 để có bậc tự do cho kiểm định; các điểm nên phân bố đều trong miền (tránh nằm trên một đường thẳng — gây đa cộng tuyến giữa x và y).</p>
   </div>
 </section>
 </main>
 <div id="toast"></div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
